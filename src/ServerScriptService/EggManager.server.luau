@@ -58,10 +58,18 @@ function EggManager.CreateEggPart(position: Vector3, ownerTeam: string?): Part
 	return egg
 end
 
+local lastStealTimes: { [Player]: number } = {}
+
 -- Handle egg stealing when a player hits/touches another player
 function EggManager.StealEgg(attacker: Player, target: Player): boolean
 	local PlayerDataManager = _G.PlayerDataManager
 	if not PlayerDataManager then return false end
+
+	local currentTime = os.clock()
+	local lastTime = lastStealTimes[attacker] or 0
+	if currentTime - lastTime < (GameConfig.EggStealCooldown or 1.5) then
+		return false
+	end
 
 	local attackerTeam = PlayerDataManager.GetTeam(attacker)
 	local targetTeam = PlayerDataManager.GetTeam(target)
@@ -79,6 +87,7 @@ function EggManager.StealEgg(attacker: Player, target: Player): boolean
 	-- Steal 1 egg from target and give to attacker
 	local removed = PlayerDataManager.RemoveEggs(target, 1)
 	if removed > 0 then
+		lastStealTimes[attacker] = currentTime
 		PlayerDataManager.AddEggs(attacker, removed)
 
 		-- Notify clients for audio/visual theft alert
